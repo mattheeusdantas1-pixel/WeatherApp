@@ -79,6 +79,8 @@ dependencies {
     // Pratica 9: Coil (imagens da rede)
     implementation("io.coil-kt:coil-compose:2.7.0")
 
+    implementation("androidx.work:work-runtime-ktx:2.12.0")
+
     testImplementation(libs.junit)
     testImplementation(libs.junit.jupiter)
     androidTestImplementation(platform(libs.androidx.compose.bom))
