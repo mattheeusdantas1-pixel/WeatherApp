@@ -21,10 +21,13 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @Composable
 fun CityDialog(
@@ -32,6 +35,14 @@ fun CityDialog(
     onConfirm: (city: String) -> Unit,
     viewModel: CityDialogViewModel
 ) {
+    LaunchedEffect(Unit) {
+        viewModel.reset()
+    }
+
+    val query by viewModel.query.collectAsStateWithLifecycle("")
+    val loading by viewModel.loading.collectAsStateWithLifecycle(false)
+    val suggestions by viewModel.suggestions.collectAsStateWithLifecycle(emptyList())
+
     Dialog(onDismissRequest = { onDismiss() }) {
         Surface(shape = RoundedCornerShape(16.dp)) {
             Column(modifier = Modifier.padding(20.dp)) {
@@ -51,18 +62,20 @@ fun CityDialog(
                 OutlinedTextField(
                     modifier = Modifier.fillMaxWidth(),
                     label = { Text(text = "Nome da cidade") },
-                    value = viewModel.query,
-                    onValueChange = { viewModel.onQueryChanged(it) }
+                    value = query,
+                    onValueChange = { viewModel.changeQuery(it) }
                 )
                 Spacer(modifier = Modifier.height(20.dp))
-                if (viewModel.suggestions.isEmpty()) {
+                if (loading) {
+                    Text(text = "Buscando...")
+                } else if (suggestions.isEmpty()) {
                     Text(
-                        text = if (viewModel.query.length < 3) "Digite uma cidade"
+                        text = if (query.length < 3) "Digite uma cidade"
                         else "Nenhuma cidade encontrada"
                     )
                 } else {
                     LazyColumn(modifier = Modifier.heightIn(max = 200.dp)) {
-                        items(viewModel.suggestions) { city ->
+                        items(suggestions) { city ->
                             ListItem(
                                 headlineContent = { Text(city.name) },
                                 modifier = Modifier.clickable { onConfirm(city.name) }
@@ -72,7 +85,7 @@ fun CityDialog(
                 }
                 Spacer(modifier = Modifier.height(20.dp))
                 Button(
-                    onClick = { onConfirm(viewModel.query) },
+                    onClick = { onConfirm(query) },
                     modifier = Modifier.fillMaxWidth().height(50.dp)
                 ) { Text(text = "OK") }
             }
