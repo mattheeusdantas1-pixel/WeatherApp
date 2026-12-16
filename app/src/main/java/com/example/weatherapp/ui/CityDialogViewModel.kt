@@ -5,9 +5,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
 import com.example.weatherapp.api.WeatherService
 import com.example.weatherapp.model.City
 import com.google.android.gms.maps.model.LatLng
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 
 class CityDialogViewModel(private val service: WeatherService) : ViewModel() {
     var query by mutableStateOf("")
@@ -15,17 +18,23 @@ class CityDialogViewModel(private val service: WeatherService) : ViewModel() {
     var suggestions by mutableStateOf<List<City>>(emptyList())
         private set
 
+    private var searchJob: Job? = null
+
     fun onQueryChanged(value: String) {
         query = value
+        searchJob?.cancel()
         if (value.length < 3) {
             suggestions = emptyList()
         } else {
-            service.cancelAll()
-            service.search(query) { res ->
-                val cities = res?.map {
-                    City(it.name!!, location = LatLng(it.lat!!, it.lon!!))
+            searchJob = viewModelScope.launch {
+                runCatching {
+                    service.search(value)
+                }.onSuccess { res ->
+                    val cities = res?.map {
+                        City(it.name!!, location = LatLng(it.lat!!, it.lon!!))
+                    }
+                    cities?.let { suggestions = cities.toList() }
                 }
-                cities?.let { suggestions = cities.toList() }
             }
         }
     }
