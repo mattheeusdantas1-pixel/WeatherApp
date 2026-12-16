@@ -35,7 +35,9 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.weatherapp.api.WeatherService
 import com.example.weatherapp.db.fb.FBDatabase
+import com.example.weatherapp.db.local.LocalDatabase
 import com.example.weatherapp.monitor.ForecastMonitor
+import com.example.weatherapp.repo.Repository
 import com.example.weatherapp.ui.CityDialog
 import com.example.weatherapp.ui.CityDialogViewModel
 import com.example.weatherapp.ui.CityDialogViewModelFactory
@@ -55,10 +57,13 @@ class MainActivity : ComponentActivity() {
         setContent {
             val navController = rememberNavController()
             val fbDB = remember { FBDatabase() }
+            val uid = Firebase.auth.currentUser?.uid ?: "sem_usuario"
+            val localDB = remember { LocalDatabase(this, "db_$uid") }
+            val repository = remember { Repository(fbDB, localDB) }
             val weatherService = remember { WeatherService(this) }
             val monitor = remember { ForecastMonitor(this) }
             val viewModel: MainViewModel = viewModel(
-                factory = MainViewModelFactory(fbDB, weatherService, monitor)
+                factory = MainViewModelFactory(repository, weatherService, monitor)
             )
             DisposableEffect(Unit) {
                 val listener = Consumer<Intent> { intent ->
